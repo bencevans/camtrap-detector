@@ -75,6 +75,9 @@ jobs:
       #   run: npm ci && npm run tauri build
 
       - name: Run Rust Tests
+        env:
+          # ort-sys rc.10 locates DirectML DLL destinations relative to Cargo's old OUT_DIR.
+          __CARGO_TEMPORARY_BUILD_DIR_NEW_LAYOUT_OPT_OUT: ${{ runner.os == 'Windows' && '1' || '0' }}
         run: mkdir -p build && cd src-tauri && cargo test --locked -- --nocapture
 
       # - uses: tauri-apps/tauri-action@v0
