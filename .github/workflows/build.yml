@@ -35,7 +35,22 @@ jobs:
           elif [ "$RUNNER_OS" = "Windows" ]; then
             choco install -y jq
           elif [ "$RUNNER_OS" = "macOS" ]; then
-            brew install jq pkg-config cmake meson
+            if [ "$RUNNER_ARCH" = "X64" ]; then
+              # Reuse the Intel runner's tools instead of upgrading Homebrew packages.
+              for tool in jq pkg-config cmake; do
+                if ! command -v "$tool" >/dev/null; then
+                  HOMEBREW_NO_AUTO_UPDATE=1 brew install "$tool"
+                fi
+              done
+              # Homebrew's Meson dependency can collide with the runner's Python links.
+              meson_venv="$RUNNER_TEMP/camtrap-meson"
+              python3 -m venv "$meson_venv"
+              "$meson_venv/bin/python" -m pip install --only-binary=:all: --no-deps 'meson==1.12.1'
+              "$meson_venv/bin/meson" --version
+              printf '%s\n' "$meson_venv/bin" >> "$GITHUB_PATH"
+            else
+              brew install jq pkg-config cmake meson
+            fi
             mkdir -p /Users/runner/lib
             ln -s /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/libclang.dylib /Users/runner/lib/libclang.dylib
           fi
